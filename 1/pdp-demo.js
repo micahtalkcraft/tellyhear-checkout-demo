@@ -34,7 +34,8 @@
   const LOCK = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>';
   function setButton(state) {
     const add = $('pdp-add-cart'), sticky = $('pdpStickyAdd');
-    [add, sticky].forEach((b) => { if (!b) return; b.classList.remove('demo-added', 'demo-checkout'); if (state) b.classList.add('demo-' + state); });
+    // the product bar's button (#plnAdd) copies the main button's words by itself; it takes the colours from here
+    [add, sticky, $('plnAdd')].forEach((b) => { if (!b) return; b.classList.remove('demo-added', 'demo-checkout'); if (state) b.classList.add('demo-' + state); });
     if (add) add.innerHTML = state === 'added' ? `${TICK}<span class="pdp-addcart-label">Added to cart</span>`
       : state === 'checkout' ? `${LOCK}<span class="pdp-addcart-label">Checkout</span>` : add.innerHTML;
     if (sticky) sticky.textContent = state === 'added' ? 'Added ✓' : state === 'checkout' ? 'Checkout' : 'Add to cart';

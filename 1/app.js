@@ -373,9 +373,21 @@
   /* ---------- screens ---------- */
   const V = {};
 
+  // Apple-style product bar: appears once "Buy Omega AI" scrolls away. Model, jump links, live total, Add to bag.
+  const BUYLINKS = ['Style', 'Technology', 'Ears', 'Colour', 'Fitting', 'Discount'];
+  const buyBar = () => `
+    <div class="pbar" id="pbar" aria-hidden="true" inert>
+      <div class="pbar-in">
+        <button class="pbar-name" data-a="jump" data-v="top" data-text="model"></button>
+        <nav class="pbar-links" aria-label="On this page">${BUYLINKS.map((l, i) => `<button data-a="jump" data-v="${i}">${l}</button>`).join('')}</nav>
+        <div class="pbar-buy"><span class="tv"><s data-if="discount" data-text="sub"></s><b>${TK('total')}</b></span><button class="pbar-btn" data-a="addbag">Add to bag</button></div>
+      </div>
+    </div>`;
+
   V.buy = () => {
     const minFrom = Math.min(...Object.values(PRICE).flatMap((p) => Object.values(p)));
     return `
+    ${buyBar()}
     <section class="buy-head cascade">
       <div>
         <p class="brandline">Starkey</p>
@@ -768,6 +780,12 @@
     toggle(v, el) { S[el.dataset.k] = !S[el.dataset.k]; sync(); },
     go(v) { go(v); },
     next() { go(nextRoute(current)); },
+    jump(v) {
+      const bar = document.getElementById('pbar');
+      const t = v === 'top' ? null : document.querySelectorAll('.cfg')[+v];
+      const top = t ? t.getBoundingClientRect().top + scrollY - (bar ? bar.offsetHeight : 0) + 6 : 0;
+      window.scrollTo({ top, behavior: REDUCED ? 'auto' : 'smooth' });
+    },
     back() { let i = idx(current) - 1; while (i > 0 && skip(ROUTES[i])) i--; go(ROUTES[Math.max(i, 0)]); },
     cart() { if (S.inBag) go('bag'); else toast('Your bag is empty. Tap Add to bag.'); },
     addbag() { S.inBag = true; save(); go('bag'); },
@@ -842,6 +860,24 @@
     if (e.origin !== location.origin || !e.data || typeof e.data.belowH !== 'number') return;
     const f = document.getElementById('sitefoot'); if (f) f.style.height = Math.ceil(e.data.belowH) + 'px';
   });
+
+  // The Buy page's product bar: on once the heading has gone, underlining the section you're in.
+  let barTick = false;
+  function barUpdate() {
+    barTick = false;
+    const bar = document.getElementById('pbar'); if (!bar) return;
+    const h = document.querySelector('.buy-head h1');
+    const on = !!h && h.getBoundingClientRect().bottom < 0;
+    if (bar.classList.contains('is-on') !== on) {
+      bar.classList.toggle('is-on', on); bar.setAttribute('aria-hidden', String(!on));
+      if (on) bar.removeAttribute('inert'); else bar.setAttribute('inert', '');
+    }
+    const line = bar.offsetHeight + 80;
+    let cur = -1;
+    document.querySelectorAll('.cfg').forEach((c, i) => { if (c.getBoundingClientRect().top <= line) cur = i; });
+    bar.querySelectorAll('.pbar-links button').forEach((b, i) => b.classList.toggle('is-current', i === cur));
+  }
+  window.addEventListener('scroll', () => { if (!barTick) { barTick = true; requestAnimationFrame(barUpdate); } }, { passive: true });
 
   window.addEventListener('hashchange', navigate);
   render(true);

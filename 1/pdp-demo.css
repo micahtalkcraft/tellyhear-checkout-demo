@@ -16,9 +16,9 @@
 @keyframes demo-toast-in { from { opacity: 0; transform: translate(-50%, 10px); } }
 
 /* Add to cart: green with a tick for a moment, then a black Checkout button (the one thing to press next). */
-#pdp-add-cart, #pdpStickyAdd { transition: background-color .35s ease, border-color .35s ease, color .35s ease, transform .15s ease; }
-#pdp-add-cart.demo-added, #pdpStickyAdd.demo-added { background: #15803D !important; border-color: #15803D !important; color: #fff !important; }
-#pdp-add-cart.demo-checkout, #pdpStickyAdd.demo-checkout { background: #0E1B29 !important; border-color: #0E1B29 !important; color: #fff !important; }
+#pdp-add-cart, #pdpStickyAdd, #plnAdd { transition: background-color .35s ease, border-color .35s ease, color .35s ease, transform .15s ease; }
+#pdp-add-cart.demo-added, #pdpStickyAdd.demo-added, #plnAdd.demo-added { background: #15803D !important; border-color: #15803D !important; color: #fff !important; }
+#pdp-add-cart.demo-checkout, #pdpStickyAdd.demo-checkout, #plnAdd.demo-checkout { background: #0E1B29 !important; border-color: #0E1B29 !important; color: #fff !important; }
 #pdp-add-cart.demo-checkout:hover, #pdpStickyAdd.demo-checkout:hover { background: #000 !important; border-color: #000 !important; }
 #pdp-add-cart:active { transform: scale(.985); }
 #pdp-add-cart .pdp-addcart-label { animation: demo-label .35s cubic-bezier(.2, .8, .2, 1) both; }
