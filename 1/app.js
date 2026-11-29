@@ -202,6 +202,8 @@
     agOff: () => `−${fmt(agOff())}`,
     agLabel: () => (S.ag ? `Discount code ${S.ag}` : 'Ear photos discount'),
     saving: () => `You save ${fmt(hspOff() + agOff())}`,
+    discLine: () => (agOff() && hspOff() ? `${fmt(agOff())} off and your HSP subsidy are on your order. You save ${fmt(agOff() + hspOff())}.`
+      : agOff() ? `${fmt(agOff())} off is on your order.` : `Your HSP subsidy is on your order. You save ${fmt(hspOff())}.`),
     creditAmt: () => fmt(creditAmt()),
     ag: () => S.ag, hsp: () => S.hsp,
     totbtn: () => fmt(isDue() && S.payWith === 'p4' ? total() / 4 : total()),
@@ -293,28 +295,29 @@
   const tile = (cls = '') => `<span class="tile ${cls}"><img data-src src="${img()}" alt=""></span>`;
   const price2 = (now) => `<span class="tv"><s data-if="discount" data-text="sub"></s><b>${TK(now)}</b></span>`;
 
-  function siteHeader() {
+  // Once they're buying, the site header shrinks to a thin bar like Apple's: logo, small links, cart.
+  // No "Get a Quote Today" button competing with the buy buttons; no cart icon inside checkout itself.
+  function siteHeader(r) {
     return `
-    <div class="strip"><span>${I.phone} 0477 965 027</span><span class="hide-m"><b class="stars">${STARS}</b> 4.9 from 194 reviews</span><span class="hide-m">${I.tick} 45-day return period + 3-year warranty</span></div>
-    <header class="sitenav">
-      ${I.burger}
-      ${lockup()}
-      <nav class="navlinks"><span>Shop ${I.chev}</span><span>Brands ${I.chev}</span><span>Pricing &amp; Funding ${I.chev}</span><span>About ${I.chev}</span></nav>
-      <div class="navright">
-        <span class="quote">Get a Quote Today</span>
-        <span class="search">${I.search}</span><span class="acct">${I.user}</span>
-        <button class="cartlink" data-a="cart" aria-label="Bag">${I.cart}<em hidden>1</em><span class="lbl-txt">Cart</span></button>
+    <header class="mininav${CK.includes(r) ? ' in-ck' : ''}">
+      <div class="mn-in">
+        ${I.burger}
+        ${lockup()}
+        <nav class="minilinks"><span>Shop</span><span>Brands</span><span>Pricing &amp; Funding</span><span>About</span><span>Reviews</span></nav>
+        <div class="miniright">
+          <span class="search">${I.search}</span>
+          <button class="cartlink" data-a="cart" aria-label="Bag">${I.cart}<em hidden>1</em></button>
+        </div>
       </div>
     </header>`;
   }
 
-  // Apple keeps its store header in checkout and adds a "Checkout" bar under it.
+  // Under it, only Apple's "Checkout" bar (with the order total on phones, where the summary isn't beside you).
   const ckBar = () => `
     <div class="ck-top">
       <div class="ck-bar">
         <p class="ck-title">Checkout</p>
         <div class="ck-right">
-          <span class="secure">${I.lock} Secure checkout</span>
           <button class="totbtn" data-a="tot" aria-expanded="false">Order summary: <b data-text="totbtn"></b> ${I.chev}</button>
         </div>
       </div>
@@ -361,9 +364,11 @@
   const placeBlock = () => `
     <div class="placewrap">
       <button class="btn wide placebtn" data-a="place">Place order</button>
-      <p class="calm"><b>Change your mind within 48 hours?</b>Cancel for a full refund, no questions asked.</p>
+      <p class="calm">${I.undo}<span><b>Change your mind within 48 hours?</b>Cancel for a full refund, no questions asked.</span></p>
     </div>`;
-  const step = (inner, cls = '') => `<div class="steps ${cls}"><div class="main cascade">${inner}</div><div class="sidecol">${summary()}${cls === 'review' ? placeBlock() : ''}</div></div>`;
+  // Every checkout step can go back one step (older buyers don't always think of the browser's back button).
+  const backLink = () => `<button class="back" data-a="back">${sv('<path d="M15 6l-6 6 6 6"/>', 2.4)}Back</button>`;
+  const step = (inner, cls = '') => `<div class="steps ${cls}"><div class="main cascade">${backLink()}${inner}</div><div class="sidecol">${summary()}${cls === 'review' ? placeBlock() : ''}</div></div>`;
 
   /* ---------- screens ---------- */
   const V = {};
@@ -421,8 +426,8 @@
             <button type="button" class="pillbtn" data-a="applyCode">Apply</button>
           </div>
           ${xp('codeErr', `<p class="codeerr">That code doesn't look right. $500 codes start with AG- and HSP codes with HSP-.</p>`)}
-          ${xp('hasAg', `<div class="applied"><span class="ap-l">${I.gtick}<span><b data-text="ag"></b> applied</span></span><span class="ap-r"><b class="amt" data-text="agOff"></b><button class="link" data-a="removeCode" data-v="ag">Remove</button></span></div>`)}
-          ${xp('hasHsp', `<div class="applied"><span class="ap-l">${I.gtick}<span><b data-text="hsp"></b> HSP subsidy</span></span><span class="ap-r"><b class="amt" data-text="hspOff"></b><button class="link" data-a="removeCode" data-v="hsp">Remove</button></span></div>`)}
+          ${xp('hasAg', `<div class="applied">${I.tickCircle}<div class="ap-t"><p class="at"><span data-text="creditAmt"></span> off is on your order.</p><p class="ax">Code <b data-text="ag"></b> applied. <button class="link" data-a="removeCode" data-v="ag">Remove</button></p></div><b class="amt" data-text="agOff"></b></div>`)}
+          ${xp('hasHsp', `<div class="applied">${I.tickCircle}<div class="ap-t"><p class="at">Your HSP subsidy is on your order.</p><p class="ax">Code <b data-text="hsp"></b> applied. <button class="link" data-a="removeCode" data-v="hsp">Remove</button></p></div><b class="amt" data-text="hspOff"></b></div>`)}
           <p class="democodes">No code? You can save $500 with photos of your ears during checkout. Demo codes: <button class="link" data-a="demoCode" data-v="AG-DEMO500">AG-DEMO500</button> or <button class="link" data-a="demoCode" data-v="HSP-DEMO">HSP-DEMO</button></p>
         </section>
         <section class="sum">
@@ -453,6 +458,7 @@
     <div class="bag">
       <div class="bag-hero cascade">
         <h1><span>Your bag total is ${TK('totalDot')}</span><span>Or 4 fortnightly payments of ${TK('p4Dot')}</span></h1>
+        <p class="okline" data-if="discount">${I.gtick}<span data-text="discLine"></span></p>
         <p>Free shipping on every order, and a 45-day money-back trial.</p>
         <div><button class="btn hero-btn" data-a="go" data-v="signin">Continue</button></div>
       </div>
@@ -715,11 +721,12 @@
     current = r;
     document.title = `${TITLES[r]} | TellyHear demo`;
     const body = V[r]();
-    app.innerHTML = siteHeader()
+    // Questions only on the bag (before checkout starts); the help line always sits right above the footer.
+    app.innerHTML = siteHeader(r)
       + (CK.includes(r) ? ckBar() : '')
       + `<main class="enter r-${r}">${body}</main>`
+      + (r === 'bag' ? faq() : '')
       + (r === 'buy' ? '' : helpLine())
-      + (r === 'bag' || CK.includes(r) ? faq() : '')
       + (DEV ? devPanel(r) : '');
     window.scrollTo(0, 0);
     sync();
@@ -761,6 +768,7 @@
     toggle(v, el) { S[el.dataset.k] = !S[el.dataset.k]; sync(); },
     go(v) { go(v); },
     next() { go(nextRoute(current)); },
+    back() { let i = idx(current) - 1; while (i > 0 && skip(ROUTES[i])) i--; go(ROUTES[Math.max(i, 0)]); },
     cart() { if (S.inBag) go('bag'); else toast('Your bag is empty. Tap Add to bag.'); },
     addbag() { S.inBag = true; save(); go('bag'); },
     toast(v) { toast(v); },
@@ -772,6 +780,8 @@
       else if (HSP_RE.test(code)) { S.hsp = code; S.codeErr = false; }
       else { S.codeErr = true; sync(); return; }
       S.codeInput = ''; if (inp) inp.value = ''; sync();
+      // replay the tick now the confirmation is opening
+      document.querySelectorAll('.applied svg').forEach((svg) => svg.replaceWith(svg.cloneNode(true)));
     },
     demoCode(v) { const inp = document.getElementById('f-code'); if (inp) inp.value = v; A.applyCode(); },
     removeCode(v) { S[v] = ''; sync(); },

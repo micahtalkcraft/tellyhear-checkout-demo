@@ -55,7 +55,7 @@ main.leaving { opacity: 0; transform: translateY(-6px); transition: opacity .16s
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
   ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
-  .gt path, .verified svg path, .approved svg path, .approved svg circle, .bigtick path { stroke-dashoffset: 0 !important; }
+  .gt path, .verified svg path, .approved svg path, .approved svg circle, .applied svg path, .applied svg circle, .bigtick path { stroke-dashoffset: 0 !important; }
 }
 
 /* ---------- shared controls ---------- */
@@ -103,25 +103,20 @@ main.leaving { opacity: 0; transform: translateY(-6px); transition: opacity .16s
 /* the photos carry wide transparent margins: small tiles crop in so the hearing aid fills them */
 .item-tile img, .th .tile img { object-fit: cover; transform: scale(1.12); }
 
-/* ---------- site header (copy of the live one) ---------- */
-.strip { background: var(--navy-900); color: #fff; font-size: 14px; font-weight: 700; display: flex; justify-content: center; gap: 40px; padding: 11px 16px; }
-.strip span { display: inline-flex; align-items: center; gap: 8px; }
-.strip svg { width: 15px; height: 15px; color: #8FB0D8; }
-.strip .stars { color: #F5B731; letter-spacing: 1px; font-weight: 400; }
-.sitenav { width: 100%; max-width: 1440px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; padding: 20px 32px; gap: 24px; }
-.lockup { display: flex; align-items: center; gap: 9px; text-decoration: none; }
-.lockup img { width: 40px; height: 40px; }
-.lockup b { display: block; font-size: 23px; font-weight: 700; color: var(--navy-800); letter-spacing: -.01em; line-height: 1; }
+/* ---------- the site header, shrunk while they buy (Apple's thin store bar) ---------- */
+.mininav { border-bottom: 1px solid var(--line); background: #fff; }
+.mn-in { max-width: 1200px; margin: 0 auto; height: 56px; padding: 0 32px; display: flex; align-items: center; gap: 28px; }
+.lockup { display: flex; align-items: center; gap: 8px; text-decoration: none; }
+.lockup img { width: 30px; height: 30px; }
+.lockup b { display: block; font-size: 18px; font-weight: 700; color: var(--navy-800); letter-spacing: -.01em; line-height: 1; }
 .lockup b i { font-style: normal; font-weight: 500; }
-.lockup small { display: block; font-size: 11.5px; color: var(--ink-3); letter-spacing: .05em; margin-top: 3px; }
-.navlinks { display: flex; gap: 56px; font-weight: 700; font-size: 16.5px; color: var(--navy-900); }
-.navlinks span { display: inline-flex; align-items: center; gap: 6px; }
-.navlinks svg { width: 12px; height: 12px; }
-.navright { display: flex; align-items: center; gap: 22px; }
-.navright .quote { background: var(--blue); color: #fff; font-weight: 700; font-size: 15.5px; padding: 12px 24px; border-radius: 999px; }
-.navright svg { width: 22px; height: 22px; color: var(--navy-900); }
-.cartlink { position: relative; display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 16px; color: var(--navy-900); background: none; border: 0; cursor: pointer; padding: 0; }
-.cartlink em { position: absolute; left: 13px; top: -8px; min-width: 17px; height: 17px; border-radius: 9px; background: var(--blue); color: #fff; font-size: 11px; font-style: normal; display: grid; place-items: center; padding: 0 4px; }
+.lockup small { display: block; font-size: 10px; color: var(--ink-3); letter-spacing: .05em; margin-top: 2px; }
+.minilinks { flex: 1; display: flex; justify-content: center; gap: 34px; font-size: 14px; font-weight: 500; color: var(--navy-800); }
+.miniright { display: flex; align-items: center; gap: 20px; }
+.miniright svg { width: 19px; height: 19px; color: var(--navy-800); }
+.in-ck .cartlink { display: none; }
+.cartlink { position: relative; display: inline-flex; align-items: center; background: none; border: 0; cursor: pointer; padding: 0; }
+.cartlink em { position: absolute; left: 11px; top: -7px; min-width: 16px; height: 16px; border-radius: 8px; background: var(--blue); color: #fff; font-size: 10.5px; font-weight: 700; font-style: normal; display: grid; place-items: center; padding: 0 4px; }
 .burger { display: none; }
 
 /* ---------- buy page (Apple's "Buy MacBook Pro" layout) ---------- */
@@ -174,11 +169,15 @@ main.leaving { opacity: 0; transform: translateY(-6px); transition: opacity .16s
 .codebox .field input::placeholder { text-transform: none; letter-spacing: 0; color: #98A4B3; font-weight: 400; }
 .codebox .pillbtn { min-height: 52px; padding: 0 24px; }
 .codeerr { font-size: 14px; color: #B42318; font-weight: 500; padding-top: 10px; }
-.applied { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; margin-top: 10px; border-radius: 12px; background: var(--green-50); font-size: 15px; color: var(--navy-900); }
-.applied .ap-l, .applied .ap-r { display: inline-flex; align-items: center; gap: 9px; }
-.applied .ap-l b { font-weight: 700; letter-spacing: .02em; margin-right: 2px; }
-.applied .amt { color: var(--green); font-weight: 800; font-size: 16px; font-variant-numeric: tabular-nums; }
-.applied .link { font-size: 13.5px; color: var(--ink-2); font-weight: 500; margin-left: 4px; }
+.applied { display: flex; align-items: flex-start; gap: 13px; padding: 16px 18px; margin-top: 12px; border-radius: 16px; background: var(--green-50); }
+.applied > svg { width: 26px; height: 26px; color: var(--green); flex: none; margin-top: 1px; }
+.applied > svg path, .applied > svg circle { stroke-dasharray: 64; stroke-dashoffset: 64; animation: draw .6s .15s var(--ease) forwards; }
+.applied .ap-t { flex: 1; min-width: 0; }
+.applied .at { font-size: 16.5px; font-weight: 800; color: var(--navy-900); line-height: 1.35; }
+.applied .ax { font-size: 14px; color: var(--ink-2); margin-top: 2px; }
+.applied .ax b { color: var(--navy-900); letter-spacing: .02em; }
+.applied .ax .link { font-size: 13.5px; color: var(--ink-2); font-weight: 500; margin-left: 4px; }
+.applied .amt { color: var(--green); font-weight: 800; font-size: 18px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .democodes { font-size: 13.5px; color: var(--ink-3); margin-top: 12px; line-height: 1.55; }
 
 .sum { margin-top: 8px; border: 1px solid var(--line); border-radius: 24px; padding: 30px 30px 26px; }
@@ -203,9 +202,9 @@ main.leaving { opacity: 0; transform: translateY(-6px); transition: opacity .16s
 .decide .link { margin-left: 6px; }
 
 /* ---------- checkout bar (under the site header, like Apple's "Checkout" bar) ---------- */
-.ck-top { position: sticky; top: 0; z-index: 30; background: rgba(255,255,255,.95); backdrop-filter: saturate(1.5) blur(12px); -webkit-backdrop-filter: saturate(1.5) blur(12px); border-top: 1px solid var(--line); }
-.ck-bar { max-width: 1200px; margin: 0 auto; height: 64px; padding: 0 32px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.ck-title { font-size: 24px; font-weight: 800; color: var(--navy-900); letter-spacing: -.02em; }
+.ck-top { position: sticky; top: 0; z-index: 30; background: rgba(255,255,255,.95); backdrop-filter: saturate(1.5) blur(12px); -webkit-backdrop-filter: saturate(1.5) blur(12px); }
+.ck-bar { max-width: 1200px; margin: 0 auto; height: 60px; padding: 0 32px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.ck-title { font-size: 22px; font-weight: 800; color: var(--navy-900); letter-spacing: -.02em; }
 .ck-right { display: flex; align-items: center; gap: 14px; }
 .secure { display: inline-flex; align-items: center; gap: 7px; font-size: 14.5px; font-weight: 600; color: var(--ink-2); }
 .secure svg { width: 16px; height: 16px; color: var(--green); }
@@ -238,6 +237,9 @@ main.leaving { opacity: 0; transform: translateY(-6px); transition: opacity .16s
 .bag-hero h1 { font-size: clamp(2rem, 4vw, 2.75rem); font-weight: 800; color: var(--navy-900); letter-spacing: -.024em; line-height: 1.16; text-wrap: balance; }
 .bag-hero h1 > span { display: block; }
 .bag-hero p { margin-top: 14px; color: var(--ink-2); font-size: 17px; }
+.bag-hero .okline { display: inline-flex; align-items: center; gap: 8px; margin-top: 18px; padding: 8px 16px; border-radius: 999px; background: var(--green-50); color: var(--navy-900); font-size: 15.5px; font-weight: 700; }
+.bag-hero .okline + p { margin-top: 12px; }
+.okline .gtick { width: 18px; height: 18px; }
 .hero-btn { margin-top: 30px; min-width: 300px; }
 .bag-line { margin-top: 64px; border-top: 1px solid var(--line); }
 .item { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 36px; padding: 40px 0 8px; }
@@ -287,6 +289,10 @@ main.leaving { opacity: 0; transform: translateY(-6px); transition: opacity .16s
 .actions.center { align-items: center; }
 .note { display: flex; gap: 10px; align-items: flex-start; font-size: 14.5px; color: var(--ink-2); line-height: 1.5; }
 .note svg { width: 18px; height: 18px; flex: none; color: var(--blue); margin-top: 2px; }
+
+.back { display: inline-flex; align-items: center; gap: 4px; margin: 0 0 18px -4px; padding: 4px 6px 4px 2px; border: 0; background: none; border-radius: 8px; font-size: 15px; font-weight: 600; color: var(--ink-2); cursor: pointer; transition: color .2s, background .2s; }
+.back:hover { color: var(--navy-900); background: #F4F6F8; }
+.back svg { width: 18px; height: 18px; }
 
 /* sign in (one screen that grows) */
 .verified { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 700; color: var(--green); }
@@ -400,7 +406,7 @@ main.leaving { opacity: 0; transform: translateY(-6px); transition: opacity .16s
 .rv .lock { display: inline-flex; align-items: center; gap: 5px; font-size: 13.5px; font-weight: 700; color: var(--green); }
 
 /* order summary (right-hand side of every step), roomy like a proper store receipt */
-.sidecol { position: sticky; top: 96px; align-self: start; }
+.sidecol { position: sticky; top: 88px; align-self: start; }
 .side { border: 1px solid var(--line-2); border-radius: 24px; padding: 30px 30px 26px; background: #fff; box-shadow: 0 18px 50px rgba(14, 37, 58, .06); }
 .side-h { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 22px; }
 .side-h h2 { font-size: 20px; font-weight: 800; color: var(--navy-900); letter-spacing: -.015em; }
@@ -433,10 +439,11 @@ main.leaving { opacity: 0; transform: translateY(-6px); transition: opacity .16s
 .side-help img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; flex: none; }
 .side-help a { color: var(--blue-600); font-weight: 700; text-underline-offset: 3px; }
 /* Review: Place order under the box, the 48-hour promise left-aligned right under the button */
-.placewrap { margin-top: 22px; }
+.placewrap { margin-top: 20px; }
 .placebtn { min-height: 60px; font-size: 18px; }
-.calm { margin-top: 14px; font-size: 15.5px; color: var(--ink-2); line-height: 1.5; text-align: left; }
-.calm b { display: block; font-weight: 800; color: var(--navy-900); }
+.calm { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; padding-left: 4px; font-size: 15px; color: var(--ink-2); line-height: 1.45; text-align: left; }
+.calm svg { width: 19px; height: 19px; flex: none; color: var(--green); margin-top: 1px; }
+.calm b { display: block; font-weight: 800; color: var(--navy-900); font-size: 15.5px; }
 
 /* ---------- done (modelled on the live order-confirmed page) ---------- */
 .done { width: 100%; max-width: 720px; margin: 0 auto; padding: 56px 28px 24px; }
@@ -495,7 +502,7 @@ main.leaving { opacity: 0; transform: translateY(-6px); transition: opacity .16s
 
 /* ---------- tablets ---------- */
 @media (max-width: 1180px) {
-  .navlinks { gap: 30px; }
+  .minilinks { gap: 24px; }
   .buy-grid { grid-template-columns: minmax(0, 1fr) 400px; gap: 44px; }
   .steps { grid-template-columns: minmax(0, 1fr) 380px; gap: 48px; }
 }
@@ -504,7 +511,6 @@ main.leaving { opacity: 0; transform: translateY(-6px); transition: opacity .16s
   .steps > .sidecol { display: none; }
   .steps.review > .sidecol { display: block; position: static; }
   .totbtn { display: inline-flex; }
-  .secure { display: none; }
   .drop { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .4s var(--ease); background: #fff; }
   .drop > div { overflow: hidden; min-height: 0; }
   .drop.open { grid-template-rows: 1fr; border-top: 1px solid var(--line); box-shadow: 0 20px 40px rgba(14,37,58,.12); }
@@ -513,14 +519,11 @@ main.leaving { opacity: 0; transform: translateY(-6px); transition: opacity .16s
 /* ---------- phones ---------- */
 @media (max-width: 860px) {
   body { font-size: 15.5px; }
-  .strip { font-size: 13.5px; gap: 18px; padding: 10px 16px; }
-  .strip .hide-m { display: none; }
-  .sitenav { padding: 14px 18px; display: grid; grid-template-columns: 1fr auto 1fr; }
-  .burger { display: block; width: 26px; height: 26px; color: var(--navy-900); }
-  .navlinks, .navright .quote, .navright .acct, .cartlink .lbl-txt { display: none; }
-  .navright { justify-content: flex-end; gap: 18px; }
-  .lockup img { width: 38px; height: 38px; }
-  .lockup b { font-size: 22px; }
+  .mn-in { height: 54px; padding: 0 16px; display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; }
+  .burger { display: block; width: 24px; height: 24px; color: var(--navy-900); }
+  .minilinks { display: none; }
+  .miniright { justify-content: flex-end; gap: 18px; }
+  .lockup small { display: none; }
   .buy-head { flex-direction: column; align-items: flex-start; padding: 18px 20px 4px; gap: 14px; }
   .headchips { flex-direction: row; flex-wrap: wrap; align-items: flex-start; gap: 8px; }
   .chip { padding: 7px 12px; font-size: 13px; }
@@ -538,7 +541,7 @@ main.leaving { opacity: 0; transform: translateY(-6px); transition: opacity .16s
   .opt .op { min-width: 0; }
   .sum { padding: 24px 20px 22px; border-radius: 22px; }
   .pricebox .big { font-size: 34px; }
-  .ck-bar { padding: 0 18px; height: 56px; }
+  .ck-bar { padding: 0 18px; height: 54px; }
   .ck-title { font-size: 20px; }
   .totbtn { font-size: 14.5px; }
   .helpline div { padding: 18px 20px; font-size: 15px; }

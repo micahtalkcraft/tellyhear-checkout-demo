@@ -1,4 +1,4 @@
-/* Version 1 demo additions to Micah's page: a toast and a soft page change into the buy page. */
+/* Version 1 demo additions to Micah's page: a toast, the Add to cart -> Checkout button, and a soft page change into the buy page. */
 @view-transition { navigation: auto; }
 ::view-transition-old(root) { animation: 160ms ease-in both demo-out; }
 ::view-transition-new(root) { animation: 320ms cubic-bezier(.2, .8, .2, 1) both demo-in; }
@@ -14,3 +14,19 @@
   animation: demo-toast-in .32s cubic-bezier(.2, .8, .2, 1) both;
 }
 @keyframes demo-toast-in { from { opacity: 0; transform: translate(-50%, 10px); } }
+
+/* Add to cart: green with a tick for a moment, then a black Checkout button (the one thing to press next). */
+#pdp-add-cart, #pdpStickyAdd { transition: background-color .35s ease, border-color .35s ease, color .35s ease, transform .15s ease; }
+#pdp-add-cart.demo-added, #pdpStickyAdd.demo-added { background: #15803D !important; border-color: #15803D !important; color: #fff !important; }
+#pdp-add-cart.demo-checkout, #pdpStickyAdd.demo-checkout { background: #0E1B29 !important; border-color: #0E1B29 !important; color: #fff !important; }
+#pdp-add-cart.demo-checkout:hover, #pdpStickyAdd.demo-checkout:hover { background: #000 !important; border-color: #000 !important; }
+#pdp-add-cart:active { transform: scale(.985); }
+#pdp-add-cart .pdp-addcart-label { animation: demo-label .35s cubic-bezier(.2, .8, .2, 1) both; }
+.demo-tick { animation: demo-tick-pop .4s cubic-bezier(.2, .8, .2, 1) both; }
+.demo-tick path { stroke-dasharray: 30; stroke-dashoffset: 30; animation: demo-draw .45s .12s cubic-bezier(.2, .8, .2, 1) forwards; }
+.nav-icon-badge.demo-pop { animation: demo-tick-pop .45s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes demo-label { from { opacity: 0; transform: translateY(6px); } }
+@keyframes demo-tick-pop { 0% { transform: scale(.4); opacity: 0; } 60% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes demo-draw { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { #pdp-add-cart .pdp-addcart-label, .demo-tick, .demo-tick path, .nav-icon-badge.demo-pop { animation: none; stroke-dashoffset: 0; } }
+#pdp-add-cart > svg { width: 20px; height: 20px; flex: none; }
