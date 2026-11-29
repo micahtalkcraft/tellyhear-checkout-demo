@@ -1,0 +1,16 @@
+/* Version 1 demo additions to Micah's page: a toast and a soft page change into the buy page. */
+@view-transition { navigation: auto; }
+::view-transition-old(root) { animation: 160ms ease-in both demo-out; }
+::view-transition-new(root) { animation: 320ms cubic-bezier(.2, .8, .2, 1) both demo-in; }
+@keyframes demo-out { to { opacity: 0; } }
+@keyframes demo-in { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { ::view-transition-old(root), ::view-transition-new(root) { animation: none; } }
+
+.demo-toast {
+  position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 2147483000;
+  max-width: min(92vw, 460px); padding: 13px 20px; border-radius: 14px;
+  background: #0E253A; color: #fff; font: 500 15px/1.45 "Plus Jakarta Sans", system-ui, sans-serif;
+  box-shadow: 0 18px 40px rgba(14, 37, 58, .22); text-align: center;
+  animation: demo-toast-in .32s cubic-bezier(.2, .8, .2, 1) both;
+}
+@keyframes demo-toast-in { from { opacity: 0; transform: translate(-50%, 10px); } }

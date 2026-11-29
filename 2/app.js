@@ -92,7 +92,7 @@
   const gst = (n) => '$' + (n / 11).toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const prod = () => `Starkey Omega AI ${S.level} ${style().name}`;
   const earsLine = () => (S.ears === 'both' ? 'Both sides, 2 hearing aids' : `${S.ears === 'left' ? 'Left' : 'Right'} side, 1 hearing aid`);
-  const img = (st = S.style, c = S.colour) => `img/${st}/${c}.webp`;
+  const img = (st = S.style, c = S.colour) => `../img/${st}/${c}.webp`;
 
   const TODAY = new Date(); TODAY.setHours(12, 0, 0, 0);
   const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -230,7 +230,7 @@
   const xp = (pred, inner) => `<div class="xp" data-show="${pred}"><div class="xpi">${inner}</div></div>`;
   const radio = (k, v, cls, inner, tag = 'button') => `<${tag} ${tag === 'button' ? 'type="button" ' : ''}class="card ${cls}" role="radio" data-a="set" data-k="${k}" data-v="${v}" aria-checked="false">${inner}</${tag}>`;
   const field = (label, f, extra = '') => `<div class="field"><label for="f-${f}">${label}</label><input id="f-${f}" data-f="${f}" value="${(S[f] || '').replace(/"/g, '&quot;')}" ${extra}></div>`;
-  const lockup = (light) => `<a class="lockup" href="#product" aria-label="TellyHear home"><img src="img/mark.webp" alt=""><span><b>Telly<i>Hear</i></b><small>by Lachlan Smith</small></span></a>`;
+  const lockup = (light) => `<a class="lockup" href="#product" aria-label="TellyHear home"><img src="../img/mark.webp" alt=""><span><b>Telly<i>Hear</i></b><small>by Lachlan Smith</small></span></a>`;
   const codeBoxes = () => `<div class="code" role="group" aria-label="6-digit code">${Array.from({ length: 6 }, (_, i) => `<input inputmode="numeric" ${i === 0 ? 'autocomplete="one-time-code"' : ''} aria-label="Digit ${i + 1}">`).join('')}</div>`;
 
   function siteHeader() {
@@ -305,7 +305,7 @@
         <h1 data-text="fullName"></h1>
         <div>
           <p class="price">From ${TK('unit')} <small>per aid</small></p>
-          <div class="paylogos"><svg viewBox="0 0 40 14" width="38" height="13" aria-label="Visa"><text x="20" y="11.5" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-style="italic" font-weight="800" font-size="13" fill="#1A1F71">VISA</text></svg><svg viewBox="0 0 30 18" width="28" height="17" aria-label="Mastercard"><circle cx="11" cy="9" r="8" fill="#EB001B"/><circle cx="19" cy="9" r="8" fill="#F79E1B" fill-opacity=".9"/></svg><img src="img/afterpay-crop-168.webp" alt="Afterpay"><img src="img/humm-logo.svg" alt="humm"></div>
+          <div class="paylogos"><svg viewBox="0 0 40 14" width="38" height="13" aria-label="Visa"><text x="20" y="11.5" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-style="italic" font-weight="800" font-size="13" fill="#1A1F71">VISA</text></svg><svg viewBox="0 0 30 18" width="28" height="17" aria-label="Mastercard"><circle cx="11" cy="9" r="8" fill="#EB001B"/><circle cx="19" cy="9" r="8" fill="#F79E1B" fill-opacity=".9"/></svg><img src="../img/afterpay-crop-168.webp" alt="Afterpay"><img src="../img/humm-logo.svg" alt="humm"></div>
           <p class="paynote">Interest-free payments available · 100% secure checkout · Free shipping Australia-wide</p>
         </div>
 
@@ -345,7 +345,7 @@
           <p class="lbl">Support Package:</p>
           <div class="support" role="radiogroup">
             ${radio('fitting', 'lachlan', 'sup', `<span class="dot"></span><span class="body">
-              <span class="top"><img class="av" src="img/lachlan-avatar.jpg" alt=""><span class="t">Fitted by Lachlan</span><span class="free">Included free</span></span>
+              <span class="top"><img class="av" src="../img/lachlan-avatar.jpg" alt=""><span class="t">Fitted by Lachlan</span><span class="free">Included free</span></span>
               ${xp('fitLachlan', `<ul>${['Fitting by audiologist Lachlan Smith, remote or in person', 'Free shipping Australia-wide', '45-day money-back guarantee', '3-year manufacturer warranty', '24/7 hearing aid support', 'Private health rebates', 'Interest-free finance'].map((t) => `<li>${I.tick}<span>${t}</span></li>`).join('')}</ul>`)}
             </span>`, 'div')}
             ${radio('fitting', 'self', 'sup', `<span class="dot"></span><span class="body">
@@ -380,9 +380,10 @@
 
         <div class="pdp-help"><p class="t">Not sure if the Omega AI is right for you?</p><p class="x">Our audiologist will help you choose the right fit for your hearing and budget, including what pensioners and veterans can claim.</p><span class="b">Get help choosing <i>${I.arrow}</i></span></div>
         <a class="whatlink" href="#bag" data-a="toast" data-v="Links to Micah's how-it-works page.">What happens when I order</a>
-        <div class="fitby"><img src="img/lachlan-smith-256.webp" alt="Lachlan Smith, audiologist"><h2>Fitted By A <em>Real Australian Audiologist</em></h2><p>Every TellyHear hearing aid is fitted and fine-tuned by Lachlan Smith, an Australian audiologist with 15 years' experience.</p><p>By delivering expert care remotely, we keep our prices lower while still giving you professional fitting, adjustments and ongoing support wherever you are in Australia.</p></div>
+        <div class="fitby"><img src="../img/lachlan-smith-256.webp" alt="Lachlan Smith, audiologist"><h2>Fitted By A <em>Real Australian Audiologist</em></h2><p>Every TellyHear hearing aid is fitted and fine-tuned by Lachlan Smith, an Australian audiologist with 15 years' experience.</p><p>By delivering expert care remotely, we keep our prices lower while still giving you professional fitting, adjustments and ongoing support wherever you are in Australia.</p></div>
       </div>
-    </div>`;
+    </div>
+    <iframe class="below" id="below" src="below.html" title="Product details, specifications and footer" scrolling="no"></iframe>`;
 
   V.bag = () => `
     <div class="bag">
@@ -402,7 +403,7 @@
             <div class="acts"><button class="detail-btn" data-a="toggle" data-k="showIncl" data-expanded="showIncl">Show what's included ${I.chev}</button><button class="link" data-a="go" data-v="product">Edit</button></div>
             ${xp('showIncl', `<ul class="incl-list">${['Fitting by audiologist Lachlan Smith, remote or in person', 'Charger and travel case', 'Free tracked shipping', '45-day money-back guarantee', '3-year manufacturer warranty', '24/7 hearing aid support'].map((t) => `<li>${I.tick}<span>${t}</span></li>`).join('')}</ul>`)}
             <div class="subrows">
-              <div class="subrow" data-if="fitLachlan"><img src="img/lachlan-avatar.jpg" alt=""><div><b>Fitted by Lachlan, included free.</b> A 45-minute video fitting once your hearing aids arrive. You'll pick the time at checkout.</div></div>
+              <div class="subrow" data-if="fitLachlan"><img src="../img/lachlan-avatar.jpg" alt=""><div><b>Fitted by Lachlan, included free.</b> A 45-minute video fitting once your hearing aids arrive. You'll pick the time at checkout.</div></div>
               <div class="subrow" data-if="fitSelf">${I.box}<div><b>Set up yourself.</b> Programmed to your hearing test and posted ready to wear.</div></div>
               <div class="subrow">${I.truck}<div><b>In stock.</b> Arrives <b data-text="arrive"></b> with free tracked shipping.</div></div>
               <div class="subrow" data-if="hasAg">${I.tag}<div><b data-text="ag"></b> applied: $500 off a pair.</div></div>
@@ -445,7 +446,7 @@
   V.fitting = () => step(`
     <h1>Book your fitting with Lachlan.</h1>
     <p class="lede">Your hearing aids arrive <b data-text="arrive"></b>. Pick a time after that for your 45-minute video fitting.</p>
-    <div class="lach"><img src="img/lachlan-avatar.jpg" alt=""><div><b>Lachlan Smith, audiologist</b><span>He'll help you put them in, then fine-tune the sound with you on the call. Join from your phone, tablet or computer.</span></div></div>
+    <div class="lach"><img src="../img/lachlan-avatar.jpg" alt=""><div><b>Lachlan Smith, audiologist</b><span>He'll help you put them in, then fine-tune the sound with you on the call. Join from your phone, tablet or computer.</span></div></div>
     <p class="subh">Choose a day</p>
     <div class="days" role="radiogroup">${fitDays().map((d, i) => radio('fitDay', i, 'day', `<span class="wd">${WD[d.getDay()]}</span><span class="dd">${d.getDate()} ${MO[d.getMonth()]}</span>`)).join('')}</div>
     <p class="subh">Choose a time <span>Melbourne time</span></p>
@@ -616,7 +617,7 @@
       <div class="sheet-foot"><button class="link" data-a="toast" data-v="Demo: opens your photo library for the audiogram.">Choose from my photos instead</button></div>` : `
       <h2>Use your phone's camera</h2>
       <p>Scan this with your phone. It opens a page where you snap your audiogram, then a photo of each ear. This list ticks off as they arrive.</p>
-      <div class="qrgrid"><img class="qr" src="img/qr.svg" alt="QR code">${list}</div>
+      <div class="qrgrid"><img class="qr" src="../img/qr.svg" alt="QR code">${list}</div>
       <div id="mstatus"></div>
       <div class="sheet-foot"><span>No phone handy? <button class="link" data-a="toast" data-v="Demo: opens a file picker for the PDF.">Upload a PDF from this computer</button></span><button class="link" data-a="toast" data-v="Demo: we'd text the link to ${S.mobile}.">Text me the link instead</button></div>`);
     // demo: pretend the phone sends each piece
@@ -754,6 +755,12 @@
       const i = boxes.indexOf(t); if (i > 0) boxes[i - 1].focus();
     }
     if (e.key === 'Escape') { closeModal(); document.getElementById('drop')?.classList.remove('open'); }
+  });
+
+  // Micah's own below-the-fold sections + footer live in an iframe (his CSS, untouched); it reports its height.
+  window.addEventListener('message', (e) => {
+    if (e.origin !== location.origin || !e.data || typeof e.data.belowH !== 'number') return;
+    const f = document.getElementById('below'); if (f) f.style.height = Math.ceil(e.data.belowH) + 'px';
   });
 
   window.addEventListener('hashchange', navigate);
