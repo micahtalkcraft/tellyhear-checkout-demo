@@ -1,8 +1,9 @@
 /* TellyHear checkout demo, version 1.
-   Micah's live product page (index.html, copied as it is) -> Add to cart -> this page:
-   an Apple-style "Buy Omega AI" page, then a checkout settled before payment.
-   Static, no backend. Nothing is sent or charged. Screens are hash routes (#buy, #bag, ...).
-   Screens render once; choices update the page in place so reveals and prices animate. */
+   Micah's live product page (index.html, copied as it is) -> Add to cart opens his cart and the
+   button turns into Checkout -> this page: an Apple-style "Buy Omega AI" page, then a checkout
+   settled before payment. Static, no backend. Nothing is sent or charged.
+   Screens are hash routes (#buy, #bag, ...). Screens render once; choices update the page in place
+   so reveals and prices animate. Like Apple, every screen keeps the site header and footer. */
 (() => {
   const app = document.getElementById('app');
   const DEV = /[?&]dev\b/.test(location.search);
@@ -26,6 +27,7 @@
     info: sv('<circle cx="12" cy="12" r="9.5"/><path d="M12 11v5.5M12 7.6v.1"/>', 2),
     camera: sv('<path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13.2" r="3.4"/>', 1.9),
     video: sv('<rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="M16 10.5l5-3v9l-5-3"/>', 1.9),
+    clock: sv('<circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/>', 1.9),
     undo: sv('<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>', 1.9),
     plug: sv('<path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/>', 1.9),
     cart: sv('<circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>', 2),
@@ -38,6 +40,7 @@
     ear: sv('<path d="M6 9a6 6 0 0 1 12 0c0 3-2.5 3.5-2.5 6a3.5 3.5 0 0 1-6.9 0.8"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.3 1.4"/>', 2),
   };
   const STARS = '★★★★★';
+  const DONE_TICK = () => sv('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 2.8, 'gt');
 
   /* ---------- product data: Starkey Omega AI, live site prices per aid ---------- */
   const STYLES = [
@@ -69,20 +72,29 @@
   const TAKEN = [[1, 6], [0, 7], [3, 5], [2, 8], [1, 4], [0, 6]];
   const HSP_PER_AID = 560.2; // standard (behind-the-ear) HSP subsidy per aid, from _shared/hsp.ts
   const APP = { name: 'My Starkey', icon: '../img/my-starkey.webp', ios: 'https://apps.apple.com/au/app/my-starkey/id1549559068', android: 'https://play.google.com/store/apps/details?id=com.starkey.mystarkey.release' };
+  const FAQ = [
+    ['What if they don’t suit me?', 'You have a 45-day money-back trial from the day they arrive. If they’re not right for you, send them back for a refund.'],
+    ['How does the fitting work?', 'Once your hearing aids arrive, you join Lachlan on a 45-minute video call from your phone, tablet or computer. He helps you put them in, then fine-tunes the sound with you.'],
+    ['When will they arrive?', 'We program them for your hearing, then send them with free tracked shipping. You’ll see the arrival date before you pay.'],
+    ['Why do you need photos of my ears?', 'They show Lachlan the size and shape of your ears, so he can pick the right fit before your hearing aids ship. Send them and we take $500 off a pair.'],
+    ['Is paying online safe?', 'Payments are handled by Stripe, so your card details never touch our servers. Nothing is charged until you place your order.'],
+  ];
 
   /* ---------- state (demo values pre-filled so you can tap straight through) ---------- */
   const DEFAULT = {
     style: 'ric-rt', level: 24, ears: 'both', colour: 'beige', fitting: 'lachlan', inBag: false,
     codeInput: '', ag: '', hsp: '', codeErr: false, showIncl: false,
     mobile: '0412 345 678', codeSent: false, verified: false, first: 'Jane', last: 'Citizen', email: 'jane.citizen@example.com',
-    credit: false, fitDay: 0, fitTime: '10:30 am',
+    credit: false, snap: 0, snapN: 0, fitDay: 0, fitTime: '10:30 am',
     street: '12 Sample Street', unit: '', suburb: 'Brunswick', st: 'VIC', pc: '3056',
     payWith: 'card', orderedAt: 0,
   };
   const KEY = 'thdemo1';
   const clone = (o) => JSON.parse(JSON.stringify(o));
   let S = (() => { try { return Object.assign(clone(DEFAULT), JSON.parse(sessionStorage.getItem(KEY) || '{}')); } catch (e) { return clone(DEFAULT); } })();
-  // Choices made on Micah's product page come across as they are, so nobody picks twice.
+  if (S.snap === 1) { S.snap = 0; S.snapN = 0; } // a photo hand-off cut short by a reload starts again
+  const AG_RE = /^AG-[A-Z0-9]{3,}$/, HSP_RE = /^HSP-[A-Z0-9]{3,}$/;
+  // Choices made on Micah's product page (and a code typed in his cart) come across as they are.
   try {
     const pick = JSON.parse(sessionStorage.getItem('thpick') || 'null');
     if (pick) {
@@ -90,6 +102,9 @@
       if (LEVELS.some((l) => l.id === pick.level)) S.level = pick.level;
       if (EARS.some((e) => e.id === pick.ears)) S.ears = pick.ears;
       if (COLOURS.some((c) => c[0] === pick.colour)) S.colour = pick.colour;
+      if (AG_RE.test(pick.ag || '')) S.ag = pick.ag;
+      if (HSP_RE.test(pick.hsp || '')) S.hsp = pick.hsp;
+      S.inBag = true; // it's already in their cart
       sessionStorage.removeItem('thpick');
     }
   } catch (e) {}
@@ -103,14 +118,17 @@
   const aids = () => (S.ears === 'both' ? 2 : 1);
   const unit = () => PRICE[S.style][S.level];
   const sub = () => unit() * aids();
+  const creditAmt = () => 250 * Math.min(aids(), 2); // $250 per aid, $500 a pair
   const hspOff = () => (S.hsp ? Math.round(HSP_PER_AID * aids() * 100) / 100 : 0);
-  const agOff = () => (S.ag || S.credit ? 250 * Math.min(aids(), 2) : 0); // $250 per aid, $500 a pair
+  const agOff = () => (S.ag || S.credit ? creditAmt() : 0);
   const total = () => Math.round((sub() - hspOff() - agOff()) * 100) / 100;
   const fmt = (n) => '$' + n.toLocaleString('en-AU', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
   const gst = (n) => '$' + (n / 11).toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const model = () => `Omega AI ${S.level} ${style().name}`;
   const earsText = () => (S.ears === 'both' ? 'both ears' : S.ears === 'left' ? 'left ear' : 'right ear');
   const img = (st = S.style, c = S.colour) => `../img/${st}/${c}.webp`;
+  // Apple-style prices: the chosen option is the baseline, every other option shows the difference.
+  const rel = (v, cur, chosen) => (chosen ? fmt(v) : v === cur ? 'Same price' : `${v > cur ? '+' : '−'} ${fmt(Math.abs(v - cur))}`);
 
   const TODAY = new Date(); TODAY.setHours(12, 0, 0, 0);
   const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -129,8 +147,8 @@
 
   /* ---------- routes ---------- */
   const ROUTES = ['buy', 'bag', 'signin', 'test', 'fitting', 'address', 'pay', 'review', 'done'];
-  const PROGRESS = ['bag', 'signin', 'test', 'fitting', 'address', 'pay', 'review'];
-  const TITLES = { buy: 'Buy Omega AI', bag: 'Bag', signin: 'Sign in', test: 'Hearing test', fitting: 'Book your fitting', address: 'Address', pay: 'Payment', review: 'Review your order', done: 'Order confirmed' };
+  const CK = ['signin', 'test', 'fitting', 'address', 'pay', 'review']; // the checkout proper
+  const TITLES = { buy: 'Buy Omega AI', bag: 'Bag', signin: 'Mobile number', test: 'Photos of your ears', fitting: 'Book your fitting', address: 'Delivery address', pay: 'Payment', review: 'Review your order', done: 'Order confirmed' };
   const skip = (r) => (r === 'test' && S.ag) || (r === 'fitting' && S.fitting === 'self');
   const idx = (r) => ROUTES.indexOf(r);
   const parse = () => {
@@ -141,6 +159,7 @@
   const nextRoute = (r) => { let i = idx(r) + 1; while (skip(ROUTES[i])) i++; return ROUTES[i]; };
   let current = null;
   let clockTimer = 0;
+  const isDue = () => current === 'pay' || current === 'review'; // from here the summary shows what's charged today
 
   // Opening a later screen directly (a shared link, the screen jumper) fills in the earlier screens.
   function ensure(r, flag, initial) {
@@ -152,25 +171,25 @@
     if (flag.includes('hsp')) S.hsp = 'HSP-DEMO';
     if (flag.includes('sent')) { S.codeSent = true; S.verified = false; }
     if (flag.includes('verified')) { S.codeSent = true; S.verified = true; }
-    if (flag.includes('approved')) S.credit = true;
-    if (flag.includes('fresh')) S.credit = false;
+    if (flag.includes('approved')) { S.credit = true; S.snap = 2; S.snapN = 4; }
+    if (flag.includes('fresh')) { S.credit = false; S.snap = 0; S.snapN = 0; }
     if (initial && i > idx('signin')) { S.codeSent = true; S.verified = true; }
-    if (initial && i > idx('test') && !S.ag && !flag.includes('fresh')) S.credit = true;
+    if (initial && i > idx('test') && !S.ag && !flag.includes('fresh')) { S.credit = true; S.snap = 2; S.snapN = 4; }
+    if (S.snap === 1) { S.snap = 0; S.snapN = 0; }
     if (r === 'done' && !S.orderedAt) S.orderedAt = Date.now();
   }
 
   /* ---------- live bindings: what each piece of the page shows ---------- */
   const TEXT = {
     model: () => model(),
-    full: () => `Starkey ${model()}`,
     caption: () => `${model()} in ${colour()[1]}`,
     colourName: () => colour()[1],
     variant: () => `${colour()[1]}, ${earsText()}`,
     qty: () => String(aids()),
     earsLine: () => (S.ears === 'both' ? 'Both ears, 2 hearing aids' : `${S.ears === 'left' ? 'Left' : 'Right'} ear, 1 hearing aid`),
     earsTick: () => (S.ears === 'both' ? 'Both ears, 2 hearing aids' : `${S.ears === 'left' ? 'Left' : 'Right'} ear only, 1 hearing aid`),
-    styp: (id) => fmt(PRICE[id][S.level]),
-    lvlp: (lv) => { const base = PRICE[S.style][16], v = PRICE[S.style][lv]; return v === base ? fmt(v) : `+ ${fmt(v - base)}`; },
+    styp: (id) => rel(PRICE[id][S.level], unit(), id === S.style),
+    lvlp: (lv) => rel(PRICE[S.style][lv], unit(), Number(lv) === S.level),
     earp: (id) => fmt(unit() * (id === 'both' ? 2 : 1)),
     sub: () => fmt(sub()),
     sub4: () => fmt(sub() / 4),
@@ -181,14 +200,20 @@
     gst: () => gst(total()),
     hspOff: () => `−${fmt(hspOff())}`,
     agOff: () => `−${fmt(agOff())}`,
+    agLabel: () => (S.ag ? `Discount code ${S.ag}` : 'Ear photos discount'),
+    saving: () => `You save ${fmt(hspOff() + agOff())}`,
+    creditAmt: () => fmt(creditAmt()),
     ag: () => S.ag, hsp: () => S.hsp,
-    totbtn: () => fmt(total()),
+    totbtn: () => fmt(isDue() && S.payWith === 'p4' ? total() / 4 : total()),
+    totLabel: () => (isDue() ? 'Payment due today' : 'Total'),
     arrive: () => dayStr(arrival()),
+    arriveLong: () => longDay(arrival()),
     mobile: () => S.mobile, first: () => S.first, email: () => S.email,
     fullname: () => `${S.first} ${S.last}`,
     addr: () => `${S.unit ? S.unit + ', ' : ''}${S.street}, ${S.suburb} ${S.st} ${S.pc}`,
     fitWhen: () => `${dayStr(fitDate())}, ${S.fitTime}`,
     fitLong: () => longDay(fitDate()),
+    fitLongTime: () => `${longDay(fitDate())} at ${S.fitTime}`,
     fitTime: () => `${S.fitTime}, Melbourne time`,
     payLine: () => (S.payWith === 'p4' ? `Pay in 4: ${fmt(total() / 4)} today, then every 2 weeks` : 'Visa ending in 4242, paid in full'),
   };
@@ -202,18 +227,26 @@
     showIncl: () => S.showIncl,
     sendBtn: () => !S.codeSent, codeStage: () => S.codeSent && !S.verified, verified: () => S.verified,
     credit: () => S.credit, noCredit: () => !S.credit,
+    snapWait: () => S.snap === 0 && !S.credit,
+    checking: () => S.snap === 1 && S.snapN >= 4,
     payCard: () => S.payWith === 'card', payP4: () => S.payWith === 'p4',
+    dueP4: () => isDue() && S.payWith === 'p4', notDueP4: () => !(isDue() && S.payWith === 'p4'),
   };
 
   function ticker(el, v) {
     if (REDUCED || !el.animate) { el.textContent = v; return; }
-    const out = el.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-30%)' }], { duration: 130, easing: 'ease-in' });
-    out.onfinish = () => { el.textContent = v; el.animate([{ opacity: 0, transform: 'translateY(30%)' }, { opacity: 1, transform: 'none' }], { duration: 280, easing: 'cubic-bezier(.2,.8,.2,1)' }); };
+    const out = el.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-30%)' }], { duration: 120, easing: 'ease-in' });
+    out.onfinish = () => { el.textContent = v; el.animate([{ opacity: 0, transform: 'translateY(30%)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' }); };
   }
-  function swapImg(el, src) {
-    if (REDUCED || !el.animate) { el.src = src; return; }
-    const out = el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120 });
-    out.onfinish = () => { el.src = src; el.animate([{ opacity: 0, transform: 'scale(.985)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' }); };
+
+  // The four photo steps: done ones tick, the one being waited on spins.
+  function paintSnap() {
+    document.querySelectorAll('.snap-steps li').forEach((li, i) => {
+      const state = i < S.snapN ? 'done' : S.snap === 1 && i === S.snapN ? 'busy' : 'wait';
+      if (li.dataset.state === state) return;
+      li.dataset.state = state;
+      li.querySelector('.st').innerHTML = state === 'done' ? DONE_TICK() : state === 'busy' ? '<span class="spinner"></span>' : '<span class="ring"></span>';
+    });
   }
 
   function sync() {
@@ -224,23 +257,28 @@
       if (on) el.removeAttribute('inert'); else el.setAttribute('inert', '');
     });
     document.querySelectorAll('[data-if]').forEach((el) => { el.hidden = !PRED[el.dataset.if](); });
+    document.querySelectorAll('[data-need]').forEach((el) => { el.disabled = !PRED[el.dataset.need](); });
     document.querySelectorAll('[data-text]').forEach((el) => {
       const [k, p] = el.dataset.text.split(':');
       const v = TEXT[k](p);
       if (el.textContent !== v) { if (el.classList.contains('tk') && el.textContent) ticker(el, v); else el.textContent = v; }
     });
     document.querySelectorAll('[role="radio"][data-k]').forEach((el) => el.setAttribute('aria-checked', String(String(S[el.dataset.k]) === el.dataset.v)));
-    document.querySelectorAll('[data-src]').forEach((el) => {
-      const v = img();
-      if (el.getAttribute('src') !== v) { if (el.dataset.src === 'fade') swapImg(el, v); else el.src = v; }
-    });
+    // Every colour and style is preloaded, so the photo swaps the moment you tap.
+    document.querySelectorAll('[data-src]').forEach((el) => { const v = img(); if (el.getAttribute('src') !== v) el.src = v; });
     document.querySelectorAll('[data-expanded]').forEach((el) => el.setAttribute('aria-expanded', String(PRED[el.dataset.expanded]())));
     document.querySelectorAll('[data-lock]').forEach((el) => { el.readOnly = S.verified; });
     document.querySelectorAll('[data-ti]').forEach((el) => { el.disabled = TAKEN[S.fitDay % 6].includes(+el.dataset.ti); });
     const badge = document.querySelector('.cartlink em'); if (badge) badge.hidden = !S.inBag;
+    paintSnap();
     const bar = document.querySelector('.progress i');
-    if (bar) { const pi = PROGRESS.indexOf(current); bar.style.width = (current === 'done' ? 100 : Math.max(4, Math.round((pi / (PROGRESS.length - 1)) * 100))) + '%'; }
+    if (bar) { const pi = CK.indexOf(current); bar.style.width = Math.round(((pi + 1) / CK.length) * 100) + '%'; }
     save();
+  }
+
+  function preloadPhotos() {
+    const order = [S.style, ...STYLES.map((s) => s.id).filter((s) => s !== S.style)];
+    order.forEach((st) => COLOURS.forEach(([c]) => { const im = new Image(); im.decoding = 'async'; im.src = img(st, c); }));
   }
 
   /* ---------- shared pieces ---------- */
@@ -248,10 +286,12 @@
   const TK = (k) => `<span class="tk" data-text="${k}"></span>`;
   const xp = (pred, inner) => `<div class="xp" data-show="${pred}"><div class="xpi">${inner}</div></div>`;
   const radio = (k, v, cls, inner, tag = 'button') => `<${tag} ${tag === 'button' ? 'type="button" ' : ''}class="card ${cls}" role="radio" data-a="set" data-k="${k}" data-v="${v}" aria-checked="false">${inner}</${tag}>`;
-  const field = (label, f, extra = '') => `<div class="field"><label for="f-${f}">${label}</label><input id="f-${f}" data-f="${f}" value="${(S[f] || '').replace(/"/g, '&quot;')}" ${extra}></div>`;
+  // Apple-style fields: the label sits inside the box and floats up once there's something in it.
+  const field = (label, f, extra = '') => `<div class="field"><input id="f-${f}" data-f="${f}" value="${(S[f] || '').replace(/"/g, '&quot;')}" placeholder=" " ${extra}><label for="f-${f}">${label}</label></div>`;
   const lockup = () => `<a class="lockup" href="index.html" aria-label="TellyHear home"><img src="../img/mark.webp" alt=""><span><b>Telly<i>Hear</i></b><small>by Lachlan Smith</small></span></a>`;
   const codeBoxes = () => `<div class="code" role="group" aria-label="6-digit code">${Array.from({ length: 6 }, (_, i) => `<input inputmode="numeric" ${i === 0 ? 'autocomplete="one-time-code"' : ''} aria-label="Digit ${i + 1}">`).join('')}</div>`;
-  const tile = (cls = '') => `<span class="tile ${cls}"><img data-src="${cls.includes('big') ? 'fade' : 'img'}" src="${img()}" alt=""></span>`;
+  const tile = (cls = '') => `<span class="tile ${cls}"><img data-src src="${img()}" alt=""></span>`;
+  const price2 = (now) => `<span class="tv"><s data-if="discount" data-text="sub"></s><b>${TK(now)}</b></span>`;
 
   function siteHeader() {
     return `
@@ -268,30 +308,28 @@
     </header>`;
   }
 
-  function ckHeader(r) {
-    const showTot = r !== 'bag' && r !== 'done';
-    return `
+  // Apple keeps its store header in checkout and adds a "Checkout" bar under it.
+  const ckBar = () => `
     <div class="ck-top">
       <div class="ck-bar">
-        ${lockup()}
+        <p class="ck-title">Checkout</p>
         <div class="ck-right">
           <span class="secure">${I.lock} Secure checkout</span>
-          ${showTot ? `<button class="totbtn" data-a="tot" aria-expanded="false">Total <span data-text="totbtn"></span> ${I.chev}</button>` : ''}
-          <button class="xbtn" data-a="close" aria-label="Leave checkout" title="Leave checkout">${I.x}</button>
+          <button class="totbtn" data-a="tot" aria-expanded="false">Order summary: <b data-text="totbtn"></b> ${I.chev}</button>
         </div>
       </div>
-      <div class="progress"><i style="width:4%"></i></div>
-      ${showTot ? `<div class="drop" id="drop"><div>${summary(false)}</div></div>` : ''}
+      <div class="progress"><i style="width:0"></i></div>
+      <div class="drop" id="drop"><div>${summary()}</div></div>
     </div>`;
-  }
 
-  const ckFoot = () => `<footer class="ck-foot"><div><p>Need more help? Call or text <a href="tel:0477965027" class="nw">0477 965 027</a>.</p><span>${I.lock} Payments secured by Stripe</span></div></footer>`;
+  const helpLine = () => `<div class="helpline"><div><p>Need more help? Call or text <a href="tel:0477965027" class="nw">0477 965 027</a>.</p><span>${I.lock} Payments secured by Stripe</span></div></div>`;
+  const faq = () => `<section class="faq"><div><h2>Questions about buying</h2>${FAQ.map(([q, a]) => `<details><summary>${q}${I.chev}</summary><p>${a}</p></details>`).join('')}</div></section>`;
 
-  // The order summary on every checkout step. On Review it carries Place order.
-  function summary(place) {
+  // The order summary on every checkout step (and in the phone drop-down).
+  function summary() {
     return `
-    <aside class="side${place ? ' place' : ''}" aria-label="Order summary">
-      <div class="side-h"><h2>Your order</h2>${place ? '' : '<button class="link quiet" data-a="go" data-v="buy">Edit</button>'}</div>
+    <aside class="side" aria-label="Order summary">
+      <div class="side-h"><h2>Your order</h2><button class="link quiet" data-a="go" data-v="buy">Edit</button></div>
       <div class="li">
         <span class="th">${tile()}<em data-text="qty"></em></span>
         <span class="nm"><small>Starkey</small><b data-text="model"></b><span data-text="variant"></span></span>
@@ -302,22 +340,30 @@
         <li data-if="fitSelf">${I.box}<span>Programmed, ready to wear</span><em>Included</em></li>
         <li data-if="rechargeable">${I.plug}<span>Charger and travel case</span><em>Included</em></li>
         <li>${I.truck}<span>Tracked shipping, arrives <span data-text="arrive"></span></span><em>Free</em></li>
+        <li>${I.undo}<span>45-day money-back trial</span><em>Included</em></li>
+        <li>${I.shield}<span>3-year warranty</span><em>Included</em></li>
       </ul>
       <div class="rows">
         <div class="row"><span>Subtotal</span><b data-text="sub"></b></div>
-        <div class="row save" data-if="agOn"><span>Hearing test discount</span><b data-text="agOff"></b></div>
+        <div class="row save" data-if="agOn"><span data-text="agLabel"></span><b data-text="agOff"></b></div>
         <div class="row save" data-if="hspOn"><span>HSP subsidy</span><b data-text="hspOff"></b></div>
+        <div class="row"><span>Shipping</span><b>Free</b></div>
+        <div class="row" data-if="dueP4"><span>Total</span><b data-text="total"></b></div>
       </div>
-      <div class="tot"><span>Total</span><b>${TK('total')}</b></div>
+      <div class="tot" data-if="notDueP4"><span data-text="totLabel"></span>${price2('total')}</div>
+      <div class="tot" data-if="dueP4"><span>Due today</span><span class="tv"><b>${TK('p4')}</b></span></div>
+      <p class="p4s" data-if="dueP4">Then 3 payments of <span data-text="p4"></span>, every 2 weeks</p>
       <p class="gstl">Includes GST of <span data-text="gst"></span></p>
-      <p class="p4s" data-if="payP4">Pay in 4: ${TK('p4')} today, then 3 more every 2 weeks</p>
-      ${place ? `
-      <button class="btn wide placebtn" data-a="place">Place order</button>
-      <p class="calm"><b>Change your mind within 48 hours?</b>Cancel for a full refund, no questions asked.</p>` : `
-      <p class="trust">${I.shield}<span>45-day money-back trial and a 3-year manufacturer warranty.</span></p>`}
+      <p class="side-help"><img src="../img/lachlan-avatar.jpg" alt=""><span>Questions? Call or text <a href="tel:0477965027" class="nw">0477 965 027</a>.</span></p>
     </aside>`;
   }
-  const step = (inner, cls = '') => `<div class="steps ${cls}"><div class="main cascade">${inner}</div>${summary(cls === 'review')}</div>`;
+  // Review: Place order sits under the summary, outside the box, with the 48-hour line under it.
+  const placeBlock = () => `
+    <div class="placewrap">
+      <button class="btn wide placebtn" data-a="place">Place order</button>
+      <p class="calm"><b>Change your mind within 48 hours?</b>Cancel for a full refund, no questions asked.</p>
+    </div>`;
+  const step = (inner, cls = '') => `<div class="steps ${cls}"><div class="main cascade">${inner}</div><div class="sidecol">${summary()}${cls === 'review' ? placeBlock() : ''}</div></div>`;
 
   /* ---------- screens ---------- */
   const V = {};
@@ -345,16 +391,16 @@
       <div class="cfgcol">
         <section class="cfg">
           <h2>Style. <span>Which fit suits you?</span></h2>
-          <div class="opts" role="radiogroup">${STYLES.map((s) => radio('style', s.id, 'opt', `<span class="ot"><span class="t">${s.name}</span><span class="d">${s.desc}</span></span><span class="op"><b data-text="styp:${s.id}"></b>per aid</span>`)).join('')}</div>
+          <div class="opts" role="radiogroup">${STYLES.map((s) => radio('style', s.id, 'opt', `<span class="ot"><span class="t">${s.name}</span><span class="d">${s.desc}</span></span><span class="op"><b class="tk" data-text="styp:${s.id}"></b>per aid</span>`)).join('')}</div>
         </section>
         <section class="cfg">
           <h2>Technology. <span>Where do you struggle most?</span></h2>
-          <div class="opts" role="radiogroup">${LEVELS.map((l) => radio('level', l.id, 'opt', `<span class="ot"><span class="t">Omega AI ${l.id} ${l.tier}</span><span class="d">${l.desc}</span></span><span class="op"><b data-text="lvlp:${l.id}"></b>per aid</span>`)).join('')}</div>
+          <div class="opts" role="radiogroup">${LEVELS.map((l) => radio('level', l.id, 'opt', `<span class="ot"><span class="t">Omega AI ${l.id} ${l.tier}</span><span class="d">${l.desc}</span></span><span class="op"><b class="tk" data-text="lvlp:${l.id}"></b>per aid</span>`)).join('')}</div>
           <div class="help"><img src="../img/lachlan-avatar.jpg" alt=""><p><b>Not sure which level?</b> Lachlan can help you choose. Call or text <a href="tel:0477965027" class="nw">0477 965 027</a>.</p></div>
         </section>
         <section class="cfg">
           <h2>Ears. <span>One or both?</span></h2>
-          <div class="opts" role="radiogroup">${EARS.map((e) => radio('ears', e.id, 'opt', `<span class="ot"><span class="t">${e.t}</span><span class="d">${e.d}</span></span><span class="op"><b data-text="earp:${e.id}"></b>${e.id === 'both' ? 'for two' : 'for one'}</span>`)).join('')}</div>
+          <div class="opts" role="radiogroup">${EARS.map((e) => radio('ears', e.id, 'opt', `<span class="ot"><span class="t">${e.t}</span><span class="d">${e.d}</span></span><span class="op"><b class="tk" data-text="earp:${e.id}"></b>${e.id === 'both' ? 'for two' : 'for one'}</span>`)).join('')}</div>
         </section>
         <section class="cfg">
           <h2>Colour. <span>Pick one that blends in.</span></h2>
@@ -364,8 +410,8 @@
         <section class="cfg">
           <h2>Fitting. <span>How would you like them set up?</span></h2>
           <div class="opts" role="radiogroup">
-            ${radio('fitting', 'lachlan', 'opt fit', `<img class="av" src="../img/lachlan-avatar.jpg" alt=""><span class="ot"><span class="t">Fitted by Lachlan <span class="free">Included free</span></span><span class="d">A 45-minute video call once they arrive. He programs them to your hearing test, then fine-tunes the sound with you.</span></span>`)}
-            ${radio('fitting', 'self', 'opt fit', `<span class="av ic">${I.box}</span><span class="ot"><span class="t">I'll set them up myself</span><span class="d">Programmed to your hearing test and posted ready to wear. Book Lachlan any time if you want him.</span></span>`)}
+            ${radio('fitting', 'lachlan', 'opt fit', `<img class="av" src="../img/lachlan-avatar.jpg" alt=""><span class="ot"><span class="t">Fitted by Lachlan <span class="free">Included free</span></span><span class="d">A 45-minute video call once they arrive. He programs them for your hearing, then fine-tunes the sound with you.</span></span>`)}
+            ${radio('fitting', 'self', 'opt fit', `<span class="av ic">${I.box}</span><span class="ot"><span class="t">I'll set them up myself</span><span class="d">Programmed for your hearing and posted ready to wear. Book Lachlan any time if you want him.</span></span>`)}
           </div>
         </section>
         <section class="cfg">
@@ -375,23 +421,24 @@
             <button type="button" class="pillbtn" data-a="applyCode">Apply</button>
           </div>
           ${xp('codeErr', `<p class="codeerr">That code doesn't look right. $500 codes start with AG- and HSP codes with HSP-.</p>`)}
-          ${xp('hasAg', `<div class="applied"><span>${I.gtick}<span><b data-text="ag"></b> $500 off a pair</span></span><button class="link" data-a="removeCode" data-v="ag">Remove</button></div>`)}
-          ${xp('hasHsp', `<div class="applied"><span>${I.gtick}<span><b data-text="hsp"></b> HSP subsidy applied</span></span><button class="link" data-a="removeCode" data-v="hsp">Remove</button></div>`)}
-          <p class="democodes">No code? Get one with a hearing test during checkout. Demo codes: <button class="link" data-a="demoCode" data-v="AG-DEMO500">AG-DEMO500</button> or <button class="link" data-a="demoCode" data-v="HSP-DEMO">HSP-DEMO</button></p>
+          ${xp('hasAg', `<div class="applied"><span class="ap-l">${I.gtick}<span><b data-text="ag"></b> applied</span></span><span class="ap-r"><b class="amt" data-text="agOff"></b><button class="link" data-a="removeCode" data-v="ag">Remove</button></span></div>`)}
+          ${xp('hasHsp', `<div class="applied"><span class="ap-l">${I.gtick}<span><b data-text="hsp"></b> HSP subsidy</span></span><span class="ap-r"><b class="amt" data-text="hspOff"></b><button class="link" data-a="removeCode" data-v="hsp">Remove</button></span></div>`)}
+          <p class="democodes">No code? You can save $500 with photos of your ears during checkout. Demo codes: <button class="link" data-a="demoCode" data-v="AG-DEMO500">AG-DEMO500</button> or <button class="link" data-a="demoCode" data-v="HSP-DEMO">HSP-DEMO</button></p>
         </section>
         <section class="sum">
           <h3>Your Omega AI</h3>
+          <p class="stock"><i></i><span><b>In stock.</b> Arrives <span data-text="arriveLong"></span>.</span></p>
           <ul class="sumlist">
             <li>${I.tick}<span><b data-text="model"></b> in <span data-text="colourName"></span></span></li>
             <li>${I.tick}<span data-text="earsTick"></span></li>
             <li data-if="fitLachlan">${I.tick}<span>Video fitting with Lachlan, included free</span></li>
             <li data-if="fitSelf">${I.tick}<span>Programmed and posted ready to wear</span></li>
             <li data-if="rechargeable">${I.tick}<span>Charger and travel case</span></li>
-            <li>${I.tick}<span>Free delivery, arrives from <span data-text="arrive"></span></span></li>
+            <li>${I.tick}<span>Free tracked shipping</span></li>
           </ul>
           <div class="pricebox">
-            <span class="was" data-if="discount" data-text="sub"></span>
-            <span class="big">${TK('total')}</span>
+            <div class="pb"><span class="big">${TK('total')}</span><s class="was" data-if="discount" data-text="sub"></s></div>
+            <span class="saving" data-if="discount" data-text="saving"></span>
             <span class="or4">or 4 interest free payments of ${TK('p4')}</span>
             <span class="gstl">Includes GST of <span data-text="gst"></span>.</span>
           </div>
@@ -418,23 +465,23 @@
               <div class="pr"><b data-text="sub"></b><span>or <span data-text="sub4"></span> × 4</span></div>
             </div>
             <div class="acts"><button class="detail-btn" data-a="toggle" data-k="showIncl" data-expanded="showIncl">Show what's included ${I.chev}</button><button class="link" data-a="go" data-v="buy">Edit</button></div>
-            ${xp('showIncl', `<ul class="incl-list">${['Charger and travel case', 'Free tracked shipping', '45-day money-back guarantee', '3-year manufacturer warranty', '24/7 hearing aid support'].map((t) => `<li>${I.tick}<span>${t}</span></li>`).join('')}</ul>`)}
+            ${xp('showIncl', `<ul class="incl-list">${['Charger and travel case', 'Free tracked shipping', '45-day money-back trial', '3-year manufacturer warranty', 'Ongoing aftercare and adjustments'].map((t) => `<li>${I.tick}<span>${t}</span></li>`).join('')}</ul>`)}
             <div class="subrows">
               <div class="subrow" data-if="fitLachlan"><img src="../img/lachlan-avatar.jpg" alt=""><div><b>Fitted by Lachlan, included free.</b> A 45-minute video fitting once your hearing aids arrive. You pick the time in a moment.</div></div>
-              <div class="subrow" data-if="fitSelf">${I.box}<div><b>Set up yourself.</b> Programmed to your hearing test and posted ready to wear.</div></div>
-              <div class="subrow">${I.truck}<div><b>In stock.</b> Arrives <b data-text="arrive"></b> with free tracked shipping.</div></div>
-              <div class="subrow" data-if="hasAg">${I.tag}<div><b data-text="ag"></b> applied: $500 off a pair.</div></div>
-              <div class="subrow" data-if="hasHsp">${I.tag}<div><b data-text="hsp"></b> applied: your HSP subsidy is taken off.</div></div>
+              <div class="subrow" data-if="fitSelf">${I.box}<div><b>Set up yourself.</b> Programmed for your hearing and posted ready to wear.</div></div>
+              <div class="subrow">${I.truck}<div><b>In stock and ready to ship.</b> Arrives <b data-text="arrive"></b> with free tracked shipping.</div></div>
+              <div class="subrow" data-if="hasAg">${I.tag}<div><b data-text="ag"></b> applied</div><b class="amt" data-text="agOff"></b></div>
+              <div class="subrow" data-if="hasHsp">${I.tag}<div><b data-text="hsp"></b> HSP subsidy applied</div><b class="amt" data-text="hspOff"></b></div>
             </div>
           </div>
         </div>
         <div class="sums">
           <div class="row"><span>Subtotal</span><b data-text="sub"></b></div>
-          <div class="row save" data-if="agOn"><span>Hearing test discount</span><b data-text="agOff"></b></div>
+          <div class="row save" data-if="agOn"><span data-text="agLabel"></span><b data-text="agOff"></b></div>
           <div class="row save" data-if="hspOn"><span>HSP subsidy</span><b data-text="hspOff"></b></div>
           <div class="row" data-if="fitLachlan"><span>Fitting with Lachlan</span><b>Included</b></div>
-          <div class="row"><span>Shipping</span><b>FREE</b></div>
-          <div class="row tot"><span>Total</span><b>${TK('total')}</b></div>
+          <div class="row"><span>Shipping</span><b>Free</b></div>
+          <div class="row tot"><span>Total</span>${price2('total')}</div>
           <p class="gst">Includes GST of <span data-text="gst"></span></p>
           <div class="sums-cta"><button class="btn" data-a="go" data-v="signin">Continue</button></div>
         </div>
@@ -442,41 +489,75 @@
     </div>`;
 
   V.signin = () => step(`
-    <h1>Sign in for a faster checkout.</h1>
-    <p class="lede">Enter your mobile and we'll text you a 6-digit code. No password needed.</p>
-    <div class="field"><label for="f-mobile">Mobile number</label><input id="f-mobile" data-f="mobile" data-lock value="${S.mobile}" inputmode="tel" autocomplete="tel"><span class="verified" data-if="verified">${I.gtick} Verified</span></div>
+    <h1>Enter your mobile to check out.</h1>
+    <p class="lede">We'll text you a 6-digit code to confirm it's you. No password needed.</p>
+    <div class="field"><input id="f-mobile" data-f="mobile" data-lock value="${S.mobile}" placeholder=" " inputmode="tel" autocomplete="tel"><label for="f-mobile">Mobile number</label><span class="verified" data-if="verified">${I.gtick} Verified</span></div>
     ${xp('sendBtn', `<div class="actions"><button class="btn" data-a="sendCode">Text me a code</button></div>`)}
     ${xp('codeStage', `<div class="codewrap"><p>Enter the code we sent to <b data-text="mobile"></b>. <button class="link" data-a="changeNum">Change number</button></p>${codeBoxes()}<div class="code-meta"><span>Didn't get it? Send a new code in 0:30.</span><span>Demo: any 6 digits, or <button class="link" data-a="fillcode">fill it for me</button>.</span></div></div>`)}
     ${xp('verified', `<div class="welcome"><h2>Welcome to TellyHear.</h2><p>Where should we send your receipt and updates?</p><div class="fields"><div class="grid2">${field('First name', 'first', 'autocomplete="given-name"')}${field('Last name', 'last', 'autocomplete="family-name"')}</div>${field('Email', 'email', 'type="email" autocomplete="email"')}</div><div class="actions"><button class="btn" data-a="next">Continue</button></div></div>`)}`);
 
+  // Photos of their ears: enough to buy, and it takes $500 off. The QR is on the page itself and
+  // turns into the four steps as the photos arrive. A hearing test is optional.
   V.test = () => step(`
-    <h1>Got a hearing test? Get $500 off.</h1>
-    <p class="lede">Lachlan programs your hearing aids from your hearing test. Send yours now and we'll take $500 off this order.</p>
-    ${xp('noCredit', `<button type="button" class="card upload" data-a="qr"><span class="ic">${I.camera}</span><span class="ut"><span class="t">Upload my audiogram</span><span class="x">From the last 2 years. Snap it on your phone, plus a photo of each ear.</span></span><span class="pillbtn">Take the photos</span></button>`)}
-    ${xp('credit', `<div class="approved">${I.tickCircle}<div><p class="at">$500 off is on your order.</p><p class="ax">Your new total is ${TK('total')}. Lachlan checks everything again before he programs your hearing aids.</p></div></div>`)}
-    <div class="actions"><button class="btn" data-a="next">Continue</button></div>`);
+    <h1>Get ${fmt(creditAmt())} off with photos of your ears.</h1>
+    <p class="lede">Lachlan uses them to choose the right fit for your ears before your hearing aids ship. It takes about 2 minutes on your phone.</p>
+    <div class="snap">
+      ${xp('snapWait', `<div class="snap-start">
+        <button type="button" class="qrbtn" data-a="scan" aria-label="Demo: pretend you scanned the code"><img src="../img/qr.svg" alt="QR code"></button>
+        <div class="snap-copy">
+          <h3>Scan this with your phone's camera.</h3>
+          <p>It opens a page that takes the photos. Each one ticks off here as it arrives.</p>
+          <button class="link" data-a="textLink">Text me the link instead</button>
+          <p class="demo-hint">${I.info}<span>Demo: click the code to pretend you scanned it.</span></p>
+        </div>
+        <div class="snap-phone"><button class="btn wide" data-a="scan">${I.camera} Take the photos</button><p>Your camera opens right here on your phone.</p></div>
+      </div>`)}
+      <ol class="snap-steps">
+        <li><span class="st"></span><span class="sl"><span class="on-desk">Open the page on your phone</span><span class="on-phone">Allow your camera</span></span></li>
+        <li><span class="st"></span><span class="sl">Photo of your left ear</span></li>
+        <li><span class="st"></span><span class="sl">Photo of your right ear</span></li>
+        <li><span class="st"></span><span class="sl">Your hearing test, if you have one<small>Optional. It helps Lachlan prepare for your fitting.</small></span></li>
+      </ol>
+      ${xp('checking', `<div class="checking"><span class="spinner"></span>Checking your photos</div>`)}
+      ${xp('credit', `<div class="approved">${I.tickCircle}<div><p class="at">${TK('creditAmt')} off is on your order.</p><p class="ax">Your new total is ${TK('total')}. Lachlan looks at your photos again before he programs your hearing aids.</p></div></div>`)}
+    </div>
+    <div class="actions">
+      <button class="btn" data-a="next" data-need="credit">Continue</button>
+      <button class="link skip" data-a="skipPhotos" data-if="noCredit">I don't want to save ${fmt(creditAmt())}</button>
+    </div>`);
 
   V.fitting = () => step(`
     <h1>Book your fitting with Lachlan.</h1>
-    <p class="lede">Your hearing aids arrive <b data-text="arrive"></b>. Pick a time after that for your 45-minute video fitting.</p>
-    <div class="lach"><img src="../img/lachlan-avatar.jpg" alt=""><div><b>Lachlan Smith, audiologist</b><span>He'll help you put them in, then fine-tune the sound with you on the call. Join from your phone, tablet or computer.</span></div></div>
+    <p class="lede">Your hearing aids arrive <b data-text="arriveLong"></b>. Choose a day and time after that.</p>
     <p class="subh">Choose a day</p>
-    <div class="days" role="radiogroup">${fitDays().map((d, i) => radio('fitDay', i, 'day', `<span class="wd">${WD[d.getDay()]}</span><span class="dd">${d.getDate()} ${MO[d.getMonth()]}</span>`)).join('')}</div>
+    <div class="days" role="radiogroup">${fitDays().map((d, i) => radio('fitDay', i, 'day', `<span class="wd">${WD[d.getDay()]}</span><span class="dd">${d.getDate()}</span><span class="mo">${MO[d.getMonth()]}</span>`)).join('')}</div>
     <p class="subh">Choose a time <span>Melbourne time</span></p>
     <div class="times" role="radiogroup">${TIMES.map((t, i) => `<button type="button" class="card time" role="radio" data-a="set" data-k="fitTime" data-v="${t}" data-ti="${i}">${t}</button>`).join('')}</div>
+    <div class="booking">
+      <img src="../img/lachlan-avatar.jpg" alt="">
+      <div>
+        <p class="bk-l">Your fitting</p>
+        <p class="bk-when">${TK('fitLongTime')}</p>
+        <p class="bk-what"><span class="dur">${I.clock} 45 minutes</span><span class="dur">${I.video} Video call</span></p>
+        <p class="bk-who">With Lachlan Smith, audiologist. Join from your phone, tablet or computer.</p>
+      </div>
+    </div>
     <div class="actions"><button class="btn" data-a="next">Continue</button><p class="note">${I.cal}<span>Something comes up? You can move it later.</span></p></div>`);
 
   V.address = () => step(`
     <h1>Where should we send your order?</h1>
-    <p class="lede">Free tracked shipping. Your hearing aids arrive <b data-text="arrive"></b>.</p>
+    <div class="shipopt">${I.truck}<div><b>Free tracked shipping</b><span>Arrives <span data-text="arriveLong"></span></span></div><em>Free</em></div>
+    <h2 class="formh">Enter your name and address:</h2>
     <div class="fields">
+      <div class="grid2">${field('First name', 'first', 'autocomplete="given-name"')}${field('Last name', 'last', 'autocomplete="family-name"')}</div>
       ${field('Street address', 'street', 'autocomplete="address-line1"')}
       ${field('Apartment, unit or level (optional)', 'unit', 'autocomplete="address-line2"')}
       <div class="grid3">
         ${field('Suburb', 'suburb', 'autocomplete="address-level2"')}
-        <div class="field"><label for="f-st">State</label><select id="f-st" data-f="st">${['ACT', 'NSW', 'NT', 'QLD', 'SA', 'TAS', 'VIC', 'WA'].map((s) => `<option${S.st === s ? ' selected' : ''}>${s}</option>`).join('')}</select></div>
+        <div class="field"><select id="f-st" data-f="st">${['ACT', 'NSW', 'NT', 'QLD', 'SA', 'TAS', 'VIC', 'WA'].map((s) => `<option${S.st === s ? ' selected' : ''}>${s}</option>`).join('')}</select><label for="f-st">State</label></div>
         ${field('Postcode', 'pc', 'inputmode="numeric" autocomplete="postal-code"')}
       </div>
+      <div class="field"><input id="f-country" value="Australia" placeholder=" " readonly><label for="f-country">Country</label></div>
     </div>
     <div class="actions"><button class="btn" data-a="next">Continue to payment</button></div>`);
 
@@ -485,8 +566,8 @@
     <p class="lede">Nothing is charged until you review and place your order.</p>
     <div class="methods" role="radiogroup">
       <div class="card method" role="radio" data-k="payWith" data-v="card" aria-checked="false">
-        <button type="button" class="method-h" data-a="set" data-k="payWith" data-v="card"><span class="dot"></span><span class="t">Card, Apple Pay or Google Pay</span><span class="logos"><svg viewBox="0 0 40 14" width="34" height="12"><text x="20" y="11.5" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-style="italic" font-weight="800" font-size="13" fill="#1A1F71">VISA</text></svg><svg viewBox="0 0 30 18" width="26" height="16"><circle cx="11" cy="9" r="8" fill="#EB001B"/><circle cx="19" cy="9" r="8" fill="#F79E1B" fill-opacity=".9"/></svg></span></button>
-        ${xp('payCard', `<div><div id="payment-element"></div><label class="check"><input type="checkbox" checked> Billing address same as delivery</label><p class="addr"><span data-text="fullname"></span><br><span data-text="addr"></span></p></div>`)}
+        <button type="button" class="method-h" data-a="set" data-k="payWith" data-v="card"><span class="dot"></span><span class="t">Pay in full</span><span class="logos"><svg viewBox="0 0 40 14" width="34" height="12"><text x="20" y="11.5" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-style="italic" font-weight="800" font-size="13" fill="#1A1F71">VISA</text></svg><svg viewBox="0 0 30 18" width="26" height="16"><circle cx="11" cy="9" r="8" fill="#EB001B"/><circle cx="19" cy="9" r="8" fill="#F79E1B" fill-opacity=".9"/></svg></span></button>
+        ${xp('payCard', `<div><p class="mnote">Card, Apple Pay or Google Pay. <b data-text="total"></b> today.</p><div id="payment-element"></div><label class="check"><input type="checkbox" checked> Billing address same as delivery</label><p class="addr"><span data-text="fullname"></span><br><span data-text="addr"></span></p></div>`)}
       </div>
       <p class="overtime">Pay over time.</p>
       <div class="card method" role="radio" data-k="payWith" data-v="p4" aria-checked="false">
@@ -611,65 +692,34 @@
     } catch (e) { stripeFallback(); }
   }
 
-  /* ---------- modal: phone camera hand-off (like the live $500 claim) ---------- */
-  let modalTimers = [];
-  function openModal(html) {
-    closeModal(true);
-    const m = document.createElement('div');
-    m.className = 'modal'; m.id = 'modal';
-    m.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><button class="xbtn" data-a="closeModal" aria-label="Close">${I.x}</button>${html}</div>`;
-    m.addEventListener('click', (e) => { if (e.target === m) closeModal(); });
-    document.body.appendChild(m);
-  }
-  function closeModal(instant) {
-    modalTimers.forEach(clearTimeout); modalTimers = [];
-    const m = document.getElementById('modal'); if (!m) return;
-    if (instant || REDUCED) { m.remove(); return; }
-    m.classList.add('closing'); setTimeout(() => m.remove(), 200);
-  }
-  const later = (ms, fn) => modalTimers.push(setTimeout(fn, ms));
-  function approveFromModal() {
-    const st = document.getElementById('mstatus');
-    if (st) st.innerHTML = '<div class="checking"><span class="spinner"></span>Checking your hearing test</div>';
-    later(1500, () => {
-      closeModal(); S.credit = true; sync();
+  /* ---------- the phone photo hand-off (simulated: the real one is the live $500 claim's) ---------- */
+  let timers = [];
+  const later = (ms, fn) => timers.push(setTimeout(fn, ms));
+  function runScan() {
+    if (S.snap) return;
+    S.snap = 1; S.snapN = 0; sync();
+    let t = 0;
+    [700, 1500, 1400, 1500].forEach((ms, i) => { t += ms; later(t, () => { S.snapN = i + 1; sync(); }); });
+    later(t + 1500, () => {
+      S.snap = 2; S.credit = true; sync();
       const svg = document.querySelector('.approved svg'); // replay the tick drawing now it's visible
       if (svg) svg.replaceWith(svg.cloneNode(true));
     });
-  }
-  function openQR() {
-    const onPhone = matchMedia('(max-width: 860px)').matches;
-    const steps = [['phone', onPhone ? 'Camera ready' : 'Phone connected'], ['a', 'Your audiogram'], ['l', 'Photo of your left ear'], ['r', 'Photo of your right ear']];
-    const list = `<ul class="live">${steps.map(([k, t]) => `<li data-step="${k}"><span class="st"><span class="ring"></span></span>${t}</li>`).join('')}</ul>`;
-    openModal(onPhone ? `
-      <h2>Take the photos now</h2>
-      <p>We'll open your camera for your audiogram, then a photo of each ear. Each one ticks off here.</p>
-      ${list}
-      <div id="mstatus"></div>
-      <div class="sheet-foot"><button class="link" data-a="toast" data-v="Demo: opens your photo library for the audiogram.">Choose from my photos instead</button></div>` : `
-      <h2>Use your phone's camera</h2>
-      <p>Scan this with your phone. It opens a page where you snap your audiogram, then a photo of each ear. This list ticks off as they arrive.</p>
-      <div class="qrgrid"><img class="qr" src="../img/qr.svg" alt="QR code">${list}</div>
-      <div id="mstatus"></div>
-      <div class="sheet-foot"><span>No phone handy? <button class="link" data-a="toast" data-v="Demo: opens a file picker for the PDF.">Upload a PDF from this computer</button></span><button class="link" data-a="toast" data-v="Demo: we'd text the link to ${S.mobile}.">Text me the link instead</button></div>`);
-    steps.forEach(([k], i) => {
-      later(900 + i * 1100, () => { const li = document.querySelector(`[data-step="${k}"] .st`); if (li) li.innerHTML = '<span class="spinner"></span>'; });
-      later(1500 + i * 1100, () => { const li = document.querySelector(`[data-step="${k}"]`); if (li) { li.classList.add('done'); li.querySelector('.st').innerHTML = sv('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 2.6, 'gtick gt'); } });
-    });
-    later(1500 + steps.length * 1100, approveFromModal);
   }
 
   /* ---------- render ---------- */
   function render(initial) {
     const { r, flag } = parse();
     ensure(r, flag, initial);
-    clearInterval(clockTimer); closeModal(true);
+    clearInterval(clockTimer); timers.forEach(clearTimeout); timers = [];
     current = r;
     document.title = `${TITLES[r]} | TellyHear demo`;
     const body = V[r]();
-    app.innerHTML = (r === 'buy' ? siteHeader() : ckHeader(r))
+    app.innerHTML = siteHeader()
+      + (CK.includes(r) ? ckBar() : '')
       + `<main class="enter r-${r}">${body}</main>`
-      + (r === 'buy' ? '' : ckFoot())
+      + (r === 'buy' ? '' : helpLine())
+      + (r === 'bag' || CK.includes(r) ? faq() : '')
       + (DEV ? devPanel(r) : '');
     window.scrollTo(0, 0);
     sync();
@@ -711,7 +761,6 @@
     toggle(v, el) { S[el.dataset.k] = !S[el.dataset.k]; sync(); },
     go(v) { go(v); },
     next() { go(nextRoute(current)); },
-    close() { location.href = 'index.html'; },
     cart() { if (S.inBag) go('bag'); else toast('Your bag is empty. Tap Add to bag.'); },
     addbag() { S.inBag = true; save(); go('bag'); },
     toast(v) { toast(v); },
@@ -719,8 +768,8 @@
       const inp = document.getElementById('f-code');
       const code = clean(inp ? inp.value : S.codeInput).trim().toUpperCase();
       if (!code) return;
-      if (/^AG-[A-Z0-9]{3,}$/.test(code)) { S.ag = code; S.codeErr = false; }
-      else if (/^HSP-[A-Z0-9]{3,}$/.test(code)) { S.hsp = code; S.codeErr = false; }
+      if (AG_RE.test(code)) { S.ag = code; S.codeErr = false; }
+      else if (HSP_RE.test(code)) { S.hsp = code; S.codeErr = false; }
       else { S.codeErr = true; sync(); return; }
       S.codeInput = ''; if (inp) inp.value = ''; sync();
     },
@@ -730,13 +779,14 @@
     sendCode() { S.codeSent = true; sync(); setTimeout(() => { const b = document.querySelector('.code input'); if (b) b.focus({ preventScroll: true }); }, 420); },
     changeNum() { S.codeSent = false; S.verified = false; document.querySelectorAll('.code input').forEach((b) => { b.value = ''; }); document.querySelector('.code')?.classList.remove('ok'); sync(); },
     fillcode() { const boxes = [...document.querySelectorAll('.code input')]; '482913'.split('').forEach((c, i) => { if (boxes[i]) boxes[i].value = c; }); verifyCode(); },
-    qr() { openQR(); },
-    closeModal() { closeModal(); },
-    place(v, el) {
+    scan() { runScan(); },
+    textLink() { toast(`Demo: we'd text the link to ${S.mobile}.`); },
+    skipPhotos() { S.credit = false; S.snap = 0; S.snapN = 0; go(nextRoute(current)); },
+    place() {
       document.querySelectorAll('.placebtn').forEach((b) => { b.disabled = true; b.innerHTML = '<span class="spinner"></span> Placing your order'; });
       setTimeout(() => { S.orderedAt = Date.now(); save(); go('done'); }, 1300);
     },
-    restart() { S = clone(DEFAULT); save(); location.href = 'index.html'; },
+    restart() { S = clone(DEFAULT); save(); try { sessionStorage.removeItem('thcart'); } catch (e) {} location.href = 'index.html'; },
   };
 
   document.addEventListener('click', (e) => {
@@ -774,9 +824,16 @@
       const boxes = [...t.closest('.code').querySelectorAll('input')];
       const i = boxes.indexOf(t); if (i > 0) boxes[i - 1].focus();
     }
-    if (e.key === 'Escape') { closeModal(); document.getElementById('drop')?.classList.remove('open'); }
+    if (e.key === 'Escape') document.getElementById('drop')?.classList.remove('open');
+  });
+
+  // Micah's real footer runs in a frame under every screen and says how tall it is.
+  window.addEventListener('message', (e) => {
+    if (e.origin !== location.origin || !e.data || typeof e.data.belowH !== 'number') return;
+    const f = document.getElementById('sitefoot'); if (f) f.style.height = Math.ceil(e.data.belowH) + 'px';
   });
 
   window.addEventListener('hashchange', navigate);
   render(true);
+  (window.requestIdleCallback || ((fn) => setTimeout(fn, 400)))(preloadPhotos);
 })();

@@ -1,0 +1,2 @@
+/* The iframe grows to fit, so it never scrolls on its own. */
+html, body { overflow: hidden; scroll-behavior: auto; }
